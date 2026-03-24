@@ -1,5 +1,4 @@
 const Class = require("../models/Class");
-const School = require("../models/School");
 
 const router = require("express").Router();
 
@@ -11,7 +10,7 @@ router.post("/", async (req, res) => {
   const modifyName = name.replace(/\s+/g, "_");
   try {
     const existingClass = await Class.findOne({
-      modifyName,
+      name: modifyName,
       schoolName: schoolId,
     });
 

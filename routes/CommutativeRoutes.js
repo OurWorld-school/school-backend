@@ -1,6 +1,5 @@
 const CommunativeResult = require("../models/CommulativeResult");
-const Result = require("../models/Result");
-const SubjectMarks = require("../models/SubjectMarks");
+
 const User = require("../models/User");
 
 const router = require("express").Router();
@@ -223,7 +222,7 @@ router.put("/deactivateResultEdit", async (req, res) => {
     // Update all records that match the criteria
     const result = await CommunativeResult.updateMany(
       { schoolName, classes, year, term },
-      { $set: { deActivateResultEdith: true } }
+      { $set: { deActivateResultEdith: true } },
     );
 
     res.json(result);

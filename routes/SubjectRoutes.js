@@ -1,4 +1,3 @@
-const Class = require("../models/Class");
 const School = require("../models/School");
 const Subjects = require("../models/Subjects");
 
@@ -13,7 +12,7 @@ router.post("/", async (req, res) => {
   const modifyName = name.replace(/\s+/g, "_");
   try {
     const existingSubject = await Subjects.findOne({
-      modifyName,
+      name: modifyName,
       classes: classId,
       schoolName: schoolId,
     });

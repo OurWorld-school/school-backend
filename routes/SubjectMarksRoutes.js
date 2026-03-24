@@ -1,6 +1,4 @@
-const Class = require("../models/Class");
 const SubjectMarks = require("../models/SubjectMarks");
-const Subjects = require("../models/Subjects");
 
 const router = require("express").Router();
 
@@ -259,7 +257,7 @@ router.put("/deactivateResultEdit", async (req, res) => {
     // Update all records that match the criteria
     const result = await SubjectMarks.updateMany(
       { schoolName, classes, year, modifyTerm },
-      { $set: { deActivateResultEdith: true } }
+      { $set: { deActivateResultEdith: true } },
     );
 
     res.json(result);

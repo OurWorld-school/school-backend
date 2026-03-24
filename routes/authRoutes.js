@@ -1,5 +1,5 @@
 const router = require("express").Router();
-const nodemailer = require("nodemailer");
+
 const bcrypt = require("bcryptjs");
 const User = require("../models/User");
 const { default: generateToken } = require("../Utils/generateToken");
@@ -150,7 +150,7 @@ router.post("/student-loginss", async (req, res) => {
 
     const validPassword = await bcrypt.compare(
       req.body.password,
-      user.password
+      user.password,
     );
     !validPassword && res.status(400).json("wrong password");
 
@@ -181,7 +181,7 @@ router.post("/login", async (req, res) => {
 
     const validPassword = await bcrypt.compare(
       req.body.password,
-      user.password
+      user.password,
     );
     !validPassword && res.status(400).json("wrong password");
 
@@ -270,7 +270,7 @@ router.post("/std/login", async (req, res) => {
 
     const validPassword = await bcrypt.compare(
       req.body.password,
-      user.password
+      user.password,
     );
     !validPassword && res.status(400).json("wrong password");
 
@@ -306,7 +306,7 @@ router.post("/student-loginyu", async (req, res) => {
     //   user && (await bcrypt.compare(password, user.password));
     const validPassword = await bcrypt.compare(
       req.body.password,
-      user.password
+      user.password,
     );
     !validPassword && res.status(400).json("wrong password");
     // if (!isPasswordMatch) {

@@ -1,4 +1,3 @@
-const Class = require("../models/Class");
 const School = require("../models/School");
 
 const router = require("express").Router();

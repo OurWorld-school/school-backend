@@ -1,5 +1,5 @@
 const router = require("express").Router();
-const nodemailer = require("nodemailer");
+
 const bcrypt = require("bcryptjs");
 
 const { default: generateToken } = require("../Utils/generateTokens");
@@ -108,7 +108,7 @@ router.post("/logins", async (req, res) => {
 
     const validPassword = await bcrypt.compare(
       req.body.password,
-      user.password
+      user.password,
     );
     !validPassword && res.status(400).json("wrong password");
 
@@ -377,7 +377,7 @@ router.post("/reset-user-password", async (req, res) => {
     await StaffUsers.updateOne(
       { schoolRegNumber },
       { phoneNumber },
-      { password: hashedPassword }
+      { password: hashedPassword },
     );
     // user.password = hashedPassword;
     // await user.save();
