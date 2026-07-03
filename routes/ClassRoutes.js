@@ -9,8 +9,9 @@ router.post("/", async (req, res) => {
   const schoolId = req.body.schoolName;
   const modifyName = name.replace(/\s+/g, "_");
   try {
+    const escapedName = modifyName.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
     const existingClass = await Class.findOne({
-      name: modifyName,
+      name: { $regex: new RegExp(`^${escapedName}$`, "i") },
       schoolName: schoolId,
     });
 
@@ -100,8 +101,22 @@ router.put("/update/:id", async (req, res) => {
       return res.status(404).json({ message: "Class not found" });
     }
 
-    // Update the user's current class
-    classes.name = name || classes.name;
+    if (name) {
+      const modifyName = name.replace(/\s+/g, "_");
+      const escapedName = modifyName.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+      const existingClass = await Class.findOne({
+        _id: { $ne: id },
+        name: { $regex: new RegExp(`^${escapedName}$`, "i") },
+        schoolName: classes.schoolName,
+      });
+
+      if (existingClass) {
+        return res
+          .status(409)
+          .json({ error: "Class already exists from this particular School." });
+      }
+      classes.name = modifyName;
+    }
     await classes.save();
 
     res.json({ message: "Class updated successfully" });

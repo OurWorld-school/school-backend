@@ -80,6 +80,8 @@ const StaffUsersSchema = new mongoose.Schema(
 );
 StaffUsersSchema.pre("save", async function (next) {
   try {
+    // Only re-hash if the password field was actually changed
+    if (!this.isModified("password")) return next();
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(this.password, salt);
     this.password = hashedPassword;

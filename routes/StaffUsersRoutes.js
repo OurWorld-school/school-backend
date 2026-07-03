@@ -373,12 +373,9 @@ router.post("/reset-user-password", async (req, res) => {
     // Hash the new password
     const hashedPassword = await bcrypt.hash(newPassword, 10);
 
-    // Update the user's password
-    await StaffUsers.updateOne(
-      { schoolRegNumber },
-      { phoneNumber },
-      { password: hashedPassword },
-    );
+    // Update the user's password directly on found user
+    user.password = hashedPassword;
+    await user.save();
     // user.password = hashedPassword;
     // await user.save();
 

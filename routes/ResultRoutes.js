@@ -21,14 +21,14 @@ router.post("/", async (req, res) => {
   try {
     const ResultAlreadyExits = await Result.findOne({
       year,
-      term,
+      term: modifyTerm,
       user: userId,
       classes,
-      schoolId,
+      school: schoolId,
     });
 
     if (ResultAlreadyExits) {
-      return res.status(404).json({ message: "User Result already Exits" });
+      return res.status(409).json({ message: "User Result already Exits" });
     }
 
     // Create a new result document in the database with the Biology array containing total scores
@@ -41,7 +41,7 @@ router.post("/", async (req, res) => {
       term: modifyTerm,
       schoolRegNumber: req.body.schoolRegNumber,
       TotalScore: req.body.TotalScore,
-      TotalAverage: req.body.TotalAverage,
+      TotalAverage: parseFloat(Number(req.body.TotalAverage).toFixed(2)),
       schoolName: req.body.schoolName,
       school: req.body.school,
       Position: req.body.Position,
@@ -203,7 +203,9 @@ router.put("/update/:id", async (req, res) => {
     // Update the user's current class
     subjectsMarks.numberInClass = numberInClass || subjectsMarks.numberInClass;
     subjectsMarks.TotalScore = TotalScore || subjectsMarks.TotalScore;
-    subjectsMarks.TotalAverage = TotalAverage || subjectsMarks.TotalAverage;
+    subjectsMarks.TotalAverage = TotalAverage
+      ? parseFloat(Number(TotalAverage).toFixed(2))
+      : subjectsMarks.TotalAverage;
     subjectsMarks.TotalGrade = TotalGrade || subjectsMarks.TotalGrade;
     subjectsMarks.year = year || subjectsMarks.year;
     subjectsMarks.term = modifyTerm || subjectsMarks.term;

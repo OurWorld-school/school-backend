@@ -17,7 +17,7 @@ router.post("/", async (req, res) => {
     total2ndTermScore: item.total2ndTermScore,
     total3rdTermScore: item.total3rdTermScore,
     totalScore: item.totalScore,
-    totalAverage: item.totalAverage,
+    totalAverage: parseFloat(Number(item.totalAverage).toFixed(2)),
     grade: item.grade,
     remark: item.remark,
   }));
@@ -25,13 +25,14 @@ router.post("/", async (req, res) => {
   try {
     const ResultAlreadyExits = await CommunativeResult.findOne({
       year,
-      term,
+      term: modifyTerm,
       user: userId,
       classes,
+      school: schoolId,
     });
 
     if (ResultAlreadyExits) {
-      return res.status(404).json({ message: "User Result already Exits" });
+      return res.status(409).json({ message: "User Result already Exits" });
     }
 
     // Create a new result document in the database with the Biology array containing total scores
@@ -44,7 +45,7 @@ router.post("/", async (req, res) => {
       term: modifyTerm,
       schoolRegNumber: req.body.schoolRegNumber,
       TotalScore: req.body.TotalScore,
-      TotalAverage: req.body.TotalAverage,
+      TotalAverage: parseFloat(Number(req.body.TotalAverage).toFixed(2)),
       schoolName: req.body.schoolName,
       school: req.body.school,
       Position: req.body.Position,
@@ -198,7 +199,7 @@ router.put("/update/:id", async (req, res) => {
       return res.status(404).json({ message: "Class Subject not found" });
     }
 
-    // Update the user's current class
+    // Update cumulative result document
     subjectsMarks.numberInClass = numberInClass || subjectsMarks.numberInClass;
     subjectsMarks.TotalGrade = TotalGrade || subjectsMarks.TotalGrade;
     subjectsMarks.year = year || subjectsMarks.year;
@@ -207,9 +208,12 @@ router.put("/update/:id", async (req, res) => {
     subjectsMarks.HmRemark = HmRemark || subjectsMarks.HmRemark;
     subjectsMarks.schoolRegNumber =
       schoolRegNumber || subjectsMarks.schoolRegNumber;
-    await subjects.save();
+    if (subjects) {
+      subjectsMarks.subjects = subjects;
+    }
+    await subjectsMarks.save();
 
-    res.json({ message: "Subject Score updated successfully" });
+    res.json({ message: "Subject Score updated successfully", subjectsMarks });
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: "Internal Server Error" });
