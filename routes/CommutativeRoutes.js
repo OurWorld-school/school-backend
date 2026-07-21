@@ -243,7 +243,7 @@ router.put("/deactivateResultEdit", async (req, res) => {
 });
 router.put("/updateResultPosition/:id", async (req, res) => {
   const { id } = req.params;
-  const { Position } = req.body;
+  const { Position, numberInClass } = req.body;
 
   try {
     const prenurseryresult = await CommunativeResult.findById(id);
@@ -252,8 +252,8 @@ router.put("/updateResultPosition/:id", async (req, res) => {
       return res.status(404).json({ message: "Result not found" });
     }
 
-    // Update the user's current class
-    prenurseryresult.Position = Position || prenurseryresult.Position;
+    if (Position !== undefined) prenurseryresult.Position = Position;
+    if (numberInClass !== undefined) prenurseryresult.numberInClass = numberInClass;
     await prenurseryresult.save();
 
     res.json({ message: "Result Position updated successfully" });
@@ -266,75 +266,71 @@ router.post("/update-positions", async (req, res) => {
   const { schoolName, classes, year, term } = req.body;
 
   try {
-    // Fetch students from the same school, class, year, and term, sorted by grandAverage in descending order
-    const students = await CommunativeResult.find({
-      schoolName,
-      classes,
-      year,
-      term,
-    }).sort({ TotalAverage: -1 });
+    const query = { schoolName, year, term };
+    if (classes) {
+      if (Array.isArray(classes)) {
+        query.classes = { $in: classes };
+      } else if (typeof classes === "string" && classes.endsWith("(All Arms)")) {
+        const baseClass = classes.replace(/\s*\(All Arms\)$/i, "").trim().replace(/_/g, " ");
+        query.classes = { $regex: new RegExp("^" + baseClass.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&'), "i") };
+      } else {
+        query.classes = { $regex: new RegExp("^" + String(classes).trim().replace(/_/g, " ").replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&'), "i") };
+      }
+    }
 
-    // Update positions
+    const students = await CommunativeResult.find(query).sort({ TotalAverage: -1 });
+
+    const totalStudentsInClass = students.length;
+
     for (let i = 0; i < students.length; i++) {
       let position = `${i + 1}${getOrdinalSuffix(i + 1)}`;
       students[i].Position = position;
+      students[i].numberInClass = totalStudentsInClass;
       await students[i].save();
     }
 
-    res.json({ message: "Positions updated successfully", students });
+    res.json({ message: "Positions and number in class updated successfully", students });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
 });
 
-// Function to get ordinal suffix (1st, 2nd, 3rd, etc.)
-function getOrdinalSuffix(i) {
-  const j = i % 10;
-  const k = i % 100;
-  if (j === 1 && k !== 11) {
-    return "st";
-  }
-  if (j === 2 && k !== 12) {
-    return "nd";
-  }
-  if (j === 3 && k !== 13) {
-    return "rd";
-  }
-  return "th";
-}
 router.post("/update-positions-tie", async (req, res) => {
   const { schoolName, classes, year, term } = req.body;
 
   try {
-    // Fetch students from the same school, class, year, and term, sorted by TotalAverage in descending order
-    const students = await CommunativeResult.find({
-      schoolName,
-      classes,
-      year,
-      term,
-    }).sort({ TotalAverage: -1 });
+    const query = { schoolName, year, term };
+    if (classes) {
+      if (Array.isArray(classes)) {
+        query.classes = { $in: classes };
+      } else if (typeof classes === "string" && classes.endsWith("(All Arms)")) {
+        const baseClass = classes.replace(/\s*\(All Arms\)$/i, "").trim().replace(/_/g, " ");
+        query.classes = { $regex: new RegExp("^" + baseClass.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&'), "i") };
+      } else {
+        query.classes = { $regex: new RegExp("^" + String(classes).trim().replace(/_/g, " ").replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&'), "i") };
+      }
+    }
 
-    // Update positions with handling ties
+    const students = await CommunativeResult.find(query).sort({ TotalAverage: -1 });
+
+    const totalStudentsInClass = students.length;
     let position = 1;
     for (let i = 0; i < students.length; i++) {
       if (i > 0 && students[i].TotalAverage === students[i - 1].TotalAverage) {
-        // If current student's TotalAverage is the same as the previous student, assign the same position
         students[i].Position = students[i - 1].Position;
       } else {
-        // Otherwise, assign the current position
         students[i].Position = `${position}${getOrdinalSuffix(position)}`;
       }
 
-      // Save the updated student record
+      students[i].numberInClass = totalStudentsInClass;
       await students[i].save();
 
-      // Increment the position count, but skip the number of tied students
       if (i > 0 && students[i].TotalAverage !== students[i - 1].TotalAverage) {
         position = i + 1;
       }
     }
 
-    res.json({ message: "Positions updated successfully", students });
+    res.json({ message: "Positions and number in class updated successfully", students });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
