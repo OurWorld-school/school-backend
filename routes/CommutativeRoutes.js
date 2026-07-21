@@ -184,12 +184,16 @@ router.put("/update/:id", async (req, res) => {
   const {
     year,
     term,
+    classes,
     subjects,
     numberInClass,
     TotalGrade,
     Remark,
     HmRemark,
     schoolRegNumber,
+    TotalScore,
+    TotalAverage,
+    Position,
   } = req.body;
 
   try {
@@ -200,14 +204,17 @@ router.put("/update/:id", async (req, res) => {
     }
 
     // Update cumulative result document
-    subjectsMarks.numberInClass = numberInClass || subjectsMarks.numberInClass;
-    subjectsMarks.TotalGrade = TotalGrade || subjectsMarks.TotalGrade;
-    subjectsMarks.year = year || subjectsMarks.year;
-    subjectsMarks.term = term || subjectsMarks.term;
-    subjectsMarks.Remark = Remark || subjectsMarks.Remark;
-    subjectsMarks.HmRemark = HmRemark || subjectsMarks.HmRemark;
-    subjectsMarks.schoolRegNumber =
-      schoolRegNumber || subjectsMarks.schoolRegNumber;
+    if (numberInClass !== undefined) subjectsMarks.numberInClass = numberInClass;
+    if (TotalGrade !== undefined) subjectsMarks.TotalGrade = TotalGrade;
+    if (year !== undefined) subjectsMarks.year = year;
+    if (term !== undefined) subjectsMarks.term = term;
+    if (classes !== undefined) subjectsMarks.classes = classes;
+    if (Remark !== undefined) subjectsMarks.Remark = Remark;
+    if (HmRemark !== undefined) subjectsMarks.HmRemark = HmRemark;
+    if (schoolRegNumber !== undefined) subjectsMarks.schoolRegNumber = schoolRegNumber;
+    if (TotalScore !== undefined) subjectsMarks.TotalScore = TotalScore;
+    if (TotalAverage !== undefined) subjectsMarks.TotalAverage = TotalAverage;
+    if (Position !== undefined) subjectsMarks.Position = Position;
     if (subjects) {
       subjectsMarks.subjects = subjects;
     }

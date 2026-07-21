@@ -332,4 +332,96 @@ router.delete("delete/:id", async (req, res) => {
   }
 });
 
+const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const makeFlexibleRegex = (input) => {
+  if (!input) return null;
+  const parts = String(input).trim().split(/[\s_-]+/);
+  const pattern = parts.map((p) => escapeRegex(p)).join("[\\s_-]*");
+  return new RegExp("^\\s*" + pattern + "\\s*$", "i");
+};
+
+const buildTargetQuery = (target) => {
+  const query = {};
+  if (target.classes) {
+    query.classes = makeFlexibleRegex(target.classes);
+  }
+  if (target.term) {
+    query.term = makeFlexibleRegex(target.term);
+  }
+  if (target.year) {
+    query.year = makeFlexibleRegex(target.year);
+  }
+  if (target.school) {
+    query.school = target.school;
+  }
+  if (target.schoolName) {
+    query.schoolName = makeFlexibleRegex(target.schoolName);
+  }
+  return query;
+};
+
+const handleBulkDelete = async (req, res) => {
+  try {
+    let targets = [];
+
+    if (Array.isArray(req.body?.targets) && req.body.targets.length > 0) {
+      targets = req.body.targets;
+    } else if (req.body?.classes || req.query?.classes) {
+      const classes = req.body?.classes || req.query?.classes;
+      const term = req.body?.term || req.query?.term;
+      const year = req.body?.year || req.query?.year;
+      const school = req.body?.school || req.query?.school;
+      const schoolName = req.body?.schoolName || req.query?.schoolName;
+      targets = [{ classes, term, year, school, schoolName }];
+    } else {
+      targets = [
+        { classes: "Basic 2" },
+        { classes: "Basic 3 unity", term: "3rd term", year: "2025/2026" },
+        { classes: "Basic 3 success", term: "3rd term", year: "2025/2026" },
+        { classes: "Basic 3", term: "3rd term", year: "2025/2026" },
+        { classes: "Basic 4", term: "3rd term", year: "2025/2026" },
+        { classes: "Basic 5", term: "3rd term", year: "2025/2026" },
+      ];
+    }
+
+    const summaryDetails = {
+      Result: 0,
+    };
+
+    for (const target of targets) {
+      const query = buildTargetQuery(target);
+      if (Object.keys(query).length === 0) continue;
+
+      // Delete ONLY from Result model (keeping SubjectMarks 100% untouched and safe)
+      const matchingResults = await Result.find(query);
+      if (matchingResults.length > 0) {
+        const resultIds = matchingResults.map((r) => r._id);
+
+        await User.updateMany({ results: { $in: resultIds } }, { $pull: { results: { $in: resultIds } } });
+        const deletedRes = await Result.deleteMany({ _id: { $in: resultIds } });
+        summaryDetails.Result += deletedRes.deletedCount || 0;
+      }
+    }
+
+    const totalDeleted = Object.values(summaryDetails).reduce((a, b) => a + b, 0);
+
+    return res.status(200).json({
+      success: true,
+      message: "Specified results deleted successfully",
+      summary: {
+        totalDeleted,
+        details: summaryDetails,
+      },
+      targetsProcessed: targets,
+    });
+  } catch (error) {
+    console.error("Bulk Delete Error:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+};
+
+router.delete("/delete-specified-results", handleBulkDelete);
+router.post("/delete-specified-results", handleBulkDelete);
+
 module.exports = router;
