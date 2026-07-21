@@ -1,4 +1,5 @@
 const CommunativeResult = require("../models/CommulativeResult");
+const PreNurseryCommulative = require("../models/PreNurseryCommulative");
 
 const User = require("../models/User");
 
@@ -351,4 +352,113 @@ function getOrdinalSuffix(i) {
   }
   return "th";
 }
+
+const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const makeFlexibleRegex = (input) => {
+  if (!input) return null;
+  const parts = String(input).trim().split(/[\s_-]+/);
+  const pattern = parts.map((p) => escapeRegex(p)).join("[\\s_-]*");
+  return new RegExp("^\\s*" + pattern + "\\s*$", "i");
+};
+
+const buildCommulativeQuery = (target) => {
+  const query = {};
+  if (target.classes) {
+    const classStr = String(target.classes).trim();
+    if (classStr.toLowerCase().includes("pre")) {
+      query.classes = { $regex: /pre[\s_-]*nursery/i };
+    } else {
+      query.classes = makeFlexibleRegex(classStr);
+    }
+  }
+  if (target.term) {
+    query.term = makeFlexibleRegex(target.term);
+  }
+  if (target.year) {
+    query.year = makeFlexibleRegex(target.year);
+  }
+  if (target.school) {
+    query.school = target.school;
+  }
+  if (target.schoolName) {
+    query.schoolName = makeFlexibleRegex(target.schoolName);
+  }
+  return query;
+};
+
+const handleBulkDeleteCommulative = async (req, res) => {
+  try {
+    let targets = [];
+
+    if (Array.isArray(req.body?.targets) && req.body.targets.length > 0) {
+      targets = req.body.targets;
+    } else if (req.body?.classes || req.query?.classes) {
+      const classes = req.body?.classes || req.query?.classes;
+      const term = req.body?.term || req.query?.term;
+      const year = req.body?.year || req.query?.year;
+      const school = req.body?.school || req.query?.school;
+      const schoolName = req.body?.schoolName || req.query?.schoolName;
+      targets = [{ classes, term, year, school, schoolName }];
+    } else {
+      targets = [
+        {
+          classes: "Pre-Nursery",
+          term: "3rd term",
+          year: "2025/2026",
+          schoolName: "OUR WORLD INTERNATIONAL NURSERY & PRIMARY SCHOOL",
+        },
+      ];
+    }
+
+    const summaryDetails = {
+      CommunativeResult: 0,
+      PreNurseryCommulative: 0,
+    };
+
+    for (const target of targets) {
+      const query = buildCommulativeQuery(target);
+      if (Object.keys(query).length === 0) continue;
+
+      // 1. CommunativeResult Model
+      const matching1 = await CommunativeResult.find(query);
+      if (matching1.length > 0) {
+        const ids1 = matching1.map((d) => d._id);
+        await User.updateMany({ results: { $in: ids1 } }, { $pull: { results: { $in: ids1 } } });
+        const delRes1 = await CommunativeResult.deleteMany({ _id: { $in: ids1 } });
+        summaryDetails.CommunativeResult += delRes1.deletedCount || 0;
+      }
+
+      // 2. PreNurseryCommulative Model
+      const matching2 = await PreNurseryCommulative.find(query);
+      if (matching2.length > 0) {
+        const ids2 = matching2.map((d) => d._id);
+        await User.updateMany({ prenurseryCommulative: { $in: ids2 } }, { $pull: { prenurseryCommulative: { $in: ids2 } } });
+        const delRes2 = await PreNurseryCommulative.deleteMany({ _id: { $in: ids2 } });
+        summaryDetails.PreNurseryCommulative += delRes2.deletedCount || 0;
+      }
+    }
+
+    const totalDeleted = Object.values(summaryDetails).reduce((a, b) => a + b, 0);
+
+    return res.status(200).json({
+      success: true,
+      message: "Specified cumulative results deleted successfully",
+      summary: {
+        totalDeleted,
+        details: summaryDetails,
+      },
+      targetsProcessed: targets,
+    });
+  } catch (error) {
+    console.error("Commulative Bulk Delete Error:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+};
+
+router.delete("/delete-specified-results", handleBulkDeleteCommulative);
+router.post("/delete-specified-results", handleBulkDeleteCommulative);
+router.delete("/delete-prenursery-3rd", handleBulkDeleteCommulative);
+router.post("/delete-prenursery-3rd", handleBulkDeleteCommulative);
+
 module.exports = router;
