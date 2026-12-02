@@ -44,7 +44,7 @@ router.post("/", async (req, res) => {
       TotalAverage: parseFloat(Number(req.body.TotalAverage).toFixed(2)),
       schoolName: req.body.schoolName,
       school: req.body.school,
-      Position: req.body.Position,
+      Position: req.body.Position ? String(req.body.Position).trim() : "",
       numberInClass: req.body.numberInClass,
       Remark: req.body.Remark,
       HmRemark: req.body.HmRemark,
@@ -191,8 +191,9 @@ router.put("/update/:id", async (req, res) => {
     Remark,
     HmRemark,
     schoolRegNumber,
+    Position,
   } = req.body;
-  const modifyTerm = term.replace(/\s+/g, "_");
+  const modifyTerm = term ? term.replace(/\s+/g, "_") : undefined;
   try {
     const subjectsMarks = await Result.findById(id);
 
@@ -213,6 +214,10 @@ router.put("/update/:id", async (req, res) => {
     subjectsMarks.HmRemark = HmRemark || subjectsMarks.HmRemark;
     subjectsMarks.schoolRegNumber =
       schoolRegNumber || subjectsMarks.schoolRegNumber;
+    if (Position !== undefined) {
+      subjectsMarks.Position =
+        typeof Position === "string" ? Position.trim() : Position;
+    }
     await subjectsMarks.save();
 
     res.json({ message: "Subject Score updated successfully" });
@@ -247,8 +252,11 @@ router.put("/updateResultPosition/:id", async (req, res) => {
       return res.status(404).json({ message: "Result not found" });
     }
 
-    // Update the user's current class
-    prenurseryresult.Position = Position || prenurseryresult.Position;
+    // Update position (empty string clears it so Position stays optional)
+    if (Position !== undefined) {
+      prenurseryresult.Position =
+        typeof Position === "string" ? Position.trim() : Position;
+    }
     await prenurseryresult.save();
 
     res.json({ message: "Result Position updated successfully" });

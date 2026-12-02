@@ -50,6 +50,7 @@ const ResultSchema = new mongoose.Schema(
     },
     Position: {
       type: String,
+      default: "",
     },
     numberInClass: {
       type: Number,

@@ -49,7 +49,7 @@ router.post("/", async (req, res) => {
       TotalAverage: parseFloat(Number(req.body.TotalAverage).toFixed(2)),
       schoolName: req.body.schoolName,
       school: req.body.school,
-      Position: req.body.Position,
+      Position: req.body.Position ? String(req.body.Position).trim() : "",
       numberInClass: req.body.numberInClass,
       Remark: req.body.Remark,
       HmRemark: req.body.HmRemark,
@@ -215,7 +215,10 @@ router.put("/update/:id", async (req, res) => {
     if (schoolRegNumber !== undefined) subjectsMarks.schoolRegNumber = schoolRegNumber;
     if (TotalScore !== undefined) subjectsMarks.TotalScore = TotalScore;
     if (TotalAverage !== undefined) subjectsMarks.TotalAverage = TotalAverage;
-    if (Position !== undefined) subjectsMarks.Position = Position;
+    if (Position !== undefined) {
+      subjectsMarks.Position =
+        typeof Position === "string" ? Position.trim() : Position;
+    }
     if (subjects) {
       subjectsMarks.subjects = subjects;
     }
@@ -242,7 +245,7 @@ router.put("/deactivateResultEdit", async (req, res) => {
     res.status(500).json({ error: "Internal Server Error" });
   }
 });
-router.put("/updateResultPosition/:id", async (req, res) => {
+const handleUpdateSinglePosition = async (req, res) => {
   const { id } = req.params;
   const { Position, numberInClass } = req.body;
 
@@ -253,8 +256,13 @@ router.put("/updateResultPosition/:id", async (req, res) => {
       return res.status(404).json({ message: "Result not found" });
     }
 
-    if (Position !== undefined) prenurseryresult.Position = Position;
-    if (numberInClass !== undefined) prenurseryresult.numberInClass = numberInClass;
+    if (Position !== undefined) {
+      prenurseryresult.Position =
+        typeof Position === "string" ? Position.trim() : Position;
+    }
+    if (numberInClass !== undefined && numberInClass !== "") {
+      prenurseryresult.numberInClass = numberInClass;
+    }
     await prenurseryresult.save();
 
     res.json({ message: "Result Position updated successfully" });
@@ -262,7 +270,10 @@ router.put("/updateResultPosition/:id", async (req, res) => {
     console.error(error);
     res.status(500).json({ message: "Failed to update" });
   }
-});
+};
+
+router.put("/updateResultPosition/:id", handleUpdateSinglePosition);
+router.put("/update-positions/:id", handleUpdateSinglePosition);
 router.post("/update-positions", async (req, res) => {
   const { schoolName, classes, year, term } = req.body;
 

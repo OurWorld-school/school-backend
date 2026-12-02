@@ -71,6 +71,7 @@ const CommunativeResultSchema = new mongoose.Schema(
     },
     Position: {
       type: String,
+      default: "",
     },
     numberInClass: {
       type: Number,
