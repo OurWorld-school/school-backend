@@ -54,6 +54,7 @@ router.post("/", async (req, res) => {
     const subjectsMarks = await newSubjectMarks.save();
 
     res.status(200).json({
+      message: "Subject score created successfully",
       _id: subjectsMarks._id,
       user: subjectsMarks.user,
       subjects: subjectsMarks.subjects,
@@ -63,7 +64,9 @@ router.post("/", async (req, res) => {
       term: subjectsMarks.term,
     });
   } catch (err) {
-    res.status(500).json(err);
+    res
+      .status(500)
+      .json({ message: err.message || "Failed to save subject marks" });
   }
 });
 
@@ -114,6 +117,7 @@ router.post("/old", async (req, res) => {
     const subjectsMarks = await newSubjectMarks.save();
 
     res.status(200).json({
+      message: "Subject score created successfully",
       _id: subjectsMarks._id,
       user: subjectsMarks.user,
       subjects: subjectsMarks.subjects,
@@ -123,15 +127,28 @@ router.post("/old", async (req, res) => {
       term: subjectsMarks.term,
     });
   } catch (err) {
-    res.status(500).json(err);
+    res
+      .status(500)
+      .json({ message: err.message || "Failed to save subject marks" });
   }
 });
 router.get("/", async (req, res) => {
   try {
-    const subjectsMarks = await SubjectMarks.find({})
+    const filter = {};
+    if (req.query.schoolName) filter.schoolName = req.query.schoolName;
+    if (req.query.classes) filter.classes = req.query.classes;
+    if (req.query.year) filter.year = req.query.year;
+    if (req.query.term) {
+      const rawTerm = String(req.query.term).trim();
+      const normalized = rawTerm.replace(/[\s-]+/g, "_");
+      const hyphenated = normalized.replace(/_/g, "-");
+      const spaced = normalized.replace(/_/g, " ");
+      filter.term = { $in: [rawTerm, normalized, hyphenated, spaced] };
+    }
+
+    const subjectsMarks = await SubjectMarks.find(filter)
       .sort({ createdAt: -1 })
       .populate("classes", ["name"])
-      .populate("subjects")
       .populate("user", [
         "firstName",
         "lastName",
@@ -142,14 +159,15 @@ router.get("/", async (req, res) => {
       .populate("schoolName", ["name"]);
     res.json(subjectsMarks);
   } catch (err) {
-    res.status(500).json(err);
+    res
+      .status(500)
+      .json({ message: err.message || "Failed to fetch subject marks" });
   }
 });
 router.get("/:id", async (req, res) => {
   try {
     const subjectsMarks = await SubjectMarks.findById(req.params.id)
       .populate("classes", ["name"])
-      .populate("subjects")
       .populate("user", [
         "firstName",
         "lastName",
@@ -159,9 +177,15 @@ router.get("/:id", async (req, res) => {
       ])
       .populate("schoolName", ["name"]);
 
+    if (!subjectsMarks) {
+      return res.status(404).json({ message: "Subject marks not found" });
+    }
+
     res.status(200).json(subjectsMarks);
   } catch (err) {
-    res.status(500).json(err);
+    res
+      .status(500)
+      .json({ message: err.message || "Failed to fetch subject marks" });
   }
 });
 router.delete("/delete/:id", async (req, res) => {
@@ -253,32 +277,33 @@ router.put("/update/:id", async (req, res) => {
 router.put("/deactivateResultEdit", async (req, res) => {
   try {
     const { schoolName, classes, year, term } = req.body;
-    const modifyTerm = term.replace(/\s+/g, "_");
+    const rawTerm = String(term || "").trim();
+    const modifyTerm = rawTerm.replace(/[\s-]+/g, "_");
+    const hyphenatedTerm = modifyTerm.replace(/_/g, "-");
+    const spacedTerm = modifyTerm.replace(/_/g, " ");
+
+    const query = {
+      ...(schoolName ? { schoolName } : {}),
+      ...(classes ? { classes } : {}),
+      ...(year ? { year } : {}),
+      ...(rawTerm
+        ? { term: { $in: [rawTerm, modifyTerm, hyphenatedTerm, spacedTerm] } }
+        : {}),
+    };
+
     // Update all records that match the criteria
-    const result = await SubjectMarks.updateMany(
-      { schoolName, classes, year, modifyTerm },
-      { $set: { deActivateResultEdith: true } },
-    );
+    const result = await SubjectMarks.updateMany(query, {
+      $set: { deActivateResultEdith: true },
+    });
 
-    res.json(result);
-  } catch (error) {
-    res.status(500).json({ error: "Internal Server Error" });
-  }
-});
-router.delete("delete/:id", async (req, res) => {
-  try {
-    const subjectMarks = await SubjectMarks.findByIdAndDelete(req.params.id);
-
-    if (!subjectMarks) {
-      return res.status(404).json({ message: "SubjectMarks not found" });
-    }
-
-    return res.status(200).json({
-      message: "SubjectMarks deleted successfully",
-      deleted: subjectMarks,
+    res.json({
+      message: "Subject marks editing locked successfully",
+      result,
     });
   } catch (error) {
-    return res.status(500).json({ error: error.message });
+    res
+      .status(500)
+      .json({ error: error.message || "Internal Server Error" });
   }
 });
 
