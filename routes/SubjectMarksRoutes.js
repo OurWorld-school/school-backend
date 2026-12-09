@@ -137,6 +137,7 @@ router.get("/", async (req, res) => {
     const filter = {};
     if (req.query.schoolName) filter.schoolName = req.query.schoolName;
     if (req.query.classes) filter.classes = req.query.classes;
+    if (req.query.user) filter.user = req.query.user;
     if (req.query.year) filter.year = req.query.year;
     if (req.query.term) {
       const rawTerm = String(req.query.term).trim();
